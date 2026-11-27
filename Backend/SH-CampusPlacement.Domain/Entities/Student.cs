@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+
 namespace SH_CampusPlacement.Domain.Entities;
 
 public class Student
@@ -9,7 +10,7 @@ public class Student
     public string UID { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Department { get; set; } = string.Empty;
-
+    
     public decimal CGPA { get; set; }
     public int GraduationYear { get; set; }
 
