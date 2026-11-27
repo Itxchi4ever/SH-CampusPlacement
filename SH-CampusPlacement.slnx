@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Backend/">
+    <Project Path="Backend/SH-CampusPlacement.Api/SH-CampusPlacement.Api.csproj" />
+    <Project Path="Backend/SH-CampusPlacement.Application/SH-CampusPlacement.Application.csproj" />
+    <Project Path="Backend/SH-CampusPlacement.Domain/SH-CampusPlacement.Domain.csproj" />
+    <Project Path="Backend/SH-CampusPlacement.Infrastructure/SH-CampusPlacement.Infrastructure.csproj" />
+  </Folder>
+</Solution>

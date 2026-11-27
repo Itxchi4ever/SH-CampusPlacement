@@ -1,0 +1,11 @@
+@SH_CampusPlacement.Api_HostAddress = http://localhost:5126
+
+GET {{SH_CampusPlacement.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{SH_CampusPlacement.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
