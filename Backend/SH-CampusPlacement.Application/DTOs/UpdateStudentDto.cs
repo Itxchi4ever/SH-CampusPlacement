@@ -10,9 +10,11 @@ public class UpdateStudentDto
 
     [Required]
     [EmailAddress]
+    [StringLength(150)]
     public string Email { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(50)]
     public string Department { get; set; } = string.Empty;
 
     [Range(0, 10)]
@@ -23,5 +25,6 @@ public class UpdateStudentDto
 
     [Required]
     [Phone]
+    [StringLength(20)]
     public string PhoneNumber { get; set; } = string.Empty;
 }

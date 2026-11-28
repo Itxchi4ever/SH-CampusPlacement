@@ -1,8 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using SH_CampusPlacement.Domain.Entities;
 using SH_CampusPlacement.Application.DTOs;
 using SH_CampusPlacement.Infrastructure.Data;
+using System.Security.Claims;
 
 namespace SH_CampusPlacement.Api.Controllers;
 
@@ -18,6 +21,7 @@ public class RecruitersController : ControllerBase
     }
 
     // GET: api/recruiters
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpGet]
     public async Task<ActionResult<List<RecruiterDto>>> GetRecruiters()
     {
@@ -37,6 +41,7 @@ public class RecruitersController : ControllerBase
     }
 
     // GET: api/recruiters/1
+    [Authorize(Roles = "Recruiter,PlacementOfficer")]
     [HttpGet("{id}")]
     public async Task<ActionResult<RecruiterDto>> GetRecruiter(int id)
     {
@@ -45,6 +50,17 @@ public class RecruitersController : ControllerBase
         if (recruiter == null)
         {
             return NotFound();
+        }
+
+        // Recruiters can only access their own profile
+        if (User.IsInRole("Recruiter"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (recruiter.IdentityUserId != identityUserId)
+            {
+                return Forbid();
+            }
         }
 
         var recruiterDto = new RecruiterDto
@@ -61,6 +77,7 @@ public class RecruitersController : ControllerBase
     }
 
     // POST: api/recruiters
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpPost]
     public async Task<ActionResult<RecruiterDto>> CreateRecruiter(
         CreateRecruiterDto recruiterDto)
@@ -94,15 +111,28 @@ public class RecruitersController : ControllerBase
     }
 
     // PUT: api/recruiters/1
+    [Authorize(Roles = "Recruiter,PlacementOfficer")]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateRecruiter(
-        int id, UpdateRecruiterDto recruiterDto)
+        int id,
+        UpdateRecruiterDto recruiterDto)
     {
         var existingRecruiter = await _context.Recruiters.FindAsync(id);
 
         if (existingRecruiter == null)
         {
             return NotFound();
+        }
+
+        // Recruiters can only update their own profile
+        if (User.IsInRole("Recruiter"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (existingRecruiter.IdentityUserId != identityUserId)
+            {
+                return Forbid();
+            }
         }
 
         existingRecruiter.ContactPerson = recruiterDto.ContactPerson;
@@ -117,6 +147,7 @@ public class RecruitersController : ControllerBase
     }
 
     // DELETE: api/recruiters/1
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteRecruiter(int id)
     {
@@ -131,5 +162,23 @@ public class RecruitersController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    // GET: api/recruiters/me
+    [Authorize(Roles = "Recruiter")]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyProfile()
+    {
+        var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var recruiter = await _context.Recruiters
+            .FirstOrDefaultAsync(r => r.IdentityUserId == identityUserId);
+
+        if (recruiter == null)
+        {
+            return NotFound("Recruiter profile not found.");
+        }
+
+        return Ok(recruiter);
     }
 }

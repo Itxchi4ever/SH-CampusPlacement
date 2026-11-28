@@ -16,4 +16,7 @@ public class Student
 
     public string PhoneNumber { get; set; } = string.Empty;
     public List<Application> Applications { get; set; } = new();
+    public string? ResumePath { get; set; }
+    public string? IdentityUserId { get; set; }
+    
 }

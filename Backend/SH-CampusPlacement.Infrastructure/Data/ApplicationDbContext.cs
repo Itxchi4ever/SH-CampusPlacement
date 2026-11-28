@@ -1,31 +1,47 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SH_CampusPlacement.Domain.Entities;
+using SH_CampusPlacement.Infrastructure.Identity;
+
 namespace SH_CampusPlacement.Infrastructure.Data;
 
-public class  ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) 
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
     }
-    public DbSet<Student> Students { get; set; } = null!;
-    public DbSet<Recruiter> Recruiters { get; set; } = null!;
-    public DbSet<Job> Jobs { get; set; } = null!;
-    public DbSet<SH_CampusPlacement.Domain.Entities.Application> Applications { get; set; } = null!;
 
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<Recruiter> Recruiters => Set<Recruiter>();
+    public DbSet<Job> Jobs => Set<Job>();
 
+    public DbSet<SH_CampusPlacement.Domain.Entities.Application> Applications
+        => Set<SH_CampusPlacement.Domain.Entities.Application>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
-        modelBuilder.Entity<Job>()
-            .Property(j => j.Salary)
-            .HasPrecision(18, 2);
+        // Student - Identity User relationship
+        builder.Entity<Student>()
+            .HasOne<ApplicationUser>()
+            .WithOne()
+            .HasForeignKey<Student>(s => s.IdentityUserId);
 
-        modelBuilder.Entity<Student>()
+        // Recruiter - Identity User relationship
+        builder.Entity<Recruiter>()
+            .HasOne<ApplicationUser>()
+            .WithOne()
+            .HasForeignKey<Recruiter>(r => r.IdentityUserId);
+
+        // Decimal precision
+        builder.Entity<Student>()
             .Property(s => s.CGPA)
             .HasPrecision(4, 2);
+
+        builder.Entity<Job>()
+            .Property(j => j.Salary)
+            .HasPrecision(18, 2);
     }
 }
-

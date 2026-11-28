@@ -10,5 +10,6 @@ public class Recruiter
     public string PhoneNumber { get; set; } = string.Empty;
     public string Website { get; set; } = string.Empty;
     public List<Job> Jobs { get; set; } = new();
-    
+    public string? IdentityUserId { get; set; }
+
 }

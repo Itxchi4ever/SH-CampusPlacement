@@ -1,21 +1,30 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using SH_CampusPlacement.Domain.Entities;
 using SH_CampusPlacement.Application.DTOs;
 using SH_CampusPlacement.Infrastructure.Data;
+using Microsoft.AspNetCore.Hosting;
+using System.Security.Claims;
 
 [Route("api/[controller]")]
 [ApiController]
 public class StudentsController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
+    private readonly IWebHostEnvironment _environment;
 
-    public StudentsController(ApplicationDbContext context)
+    public StudentsController(
+        ApplicationDbContext context,
+        IWebHostEnvironment environment)
     {
+        _environment = environment;
         _context = context;
     }
 
     // GET: api/students
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpGet]
     public async Task<ActionResult<List<StudentDto>>> GetStudents()
     {
@@ -37,6 +46,7 @@ public class StudentsController : ControllerBase
     }
 
     // GET: api/students/1
+    [Authorize(Roles = "Student,PlacementOfficer")]
     [HttpGet("{id}")]
     public async Task<ActionResult<StudentDto>> GetStudent(int id)
     {
@@ -45,6 +55,17 @@ public class StudentsController : ControllerBase
         if (student == null)
         {
             return NotFound();
+        }
+
+        // Students can only access their own profile
+        if (User.IsInRole("Student"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (student.IdentityUserId != identityUserId)
+            {
+                return Forbid();
+            }
         }
 
         var studentDto = new StudentDto
@@ -63,6 +84,7 @@ public class StudentsController : ControllerBase
     }
 
     // POST: api/students
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpPost]
     public async Task<ActionResult<StudentDto>> CreateStudent(CreateStudentDto studentDto)
     {
@@ -99,14 +121,28 @@ public class StudentsController : ControllerBase
     }
 
     // PUT: api/students/1
+    [Authorize(Roles = "Student,PlacementOfficer")]
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateStudent(int id, UpdateStudentDto studentDto)
+    public async Task<IActionResult> UpdateStudent(
+        int id,
+        UpdateStudentDto studentDto)
     {
         var existingStudent = await _context.Students.FindAsync(id);
 
         if (existingStudent == null)
         {
             return NotFound();
+        }
+
+        // Students can only update their own profile
+        if (User.IsInRole("Student"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (existingStudent.IdentityUserId != identityUserId)
+            {
+                return Forbid();
+            }
         }
 
         existingStudent.Name = studentDto.Name;
@@ -122,6 +158,7 @@ public class StudentsController : ControllerBase
     }
 
     // DELETE: api/students/1
+    [Authorize(Roles = "PlacementOfficer")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteStudent(int id)
     {
@@ -136,5 +173,101 @@ public class StudentsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    // POST: api/students/1/resume
+    [Authorize(Roles = "Student,PlacementOfficer")]
+    [HttpPost("{id}/resume")]
+    public async Task<IActionResult> UploadResume(int id, IFormFile file)
+    {
+        var student = await _context.Students.FindAsync(id);
+
+        if (student == null)
+        {
+            return NotFound("Student not found.");
+        }
+
+        // Students can only upload their own resume
+        if (User.IsInRole("Student"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (student.IdentityUserId != identityUserId)
+            {
+                return Forbid();
+            }
+        }
+
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest("Please upload a file.");
+        }
+
+        if (file.Length > 5 * 1024 * 1024)
+        {
+            return BadRequest("File size cannot exceed 5 MB.");
+        }
+
+        if (!Path.GetExtension(file.FileName)
+            .Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Only PDF files are allowed.");
+        }
+
+        // Verify PDF file signature
+        var header = new byte[5];
+
+        using (var stream = file.OpenReadStream())
+        {
+            var bytesRead = await stream.ReadAsync(header, 0, header.Length);
+
+            if (bytesRead != 5 ||
+                System.Text.Encoding.ASCII.GetString(header) != "%PDF-")
+            {
+                return BadRequest("Invalid PDF file.");
+            }
+        }
+
+        var folderPath = Path.Combine(
+            _environment.ContentRootPath,
+            "Resumes");
+
+        Directory.CreateDirectory(folderPath);
+
+        var fileName = $"{Guid.NewGuid()}.pdf";
+        var filePath = Path.Combine(folderPath, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        student.ResumePath = fileName;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Resume uploaded successfully.",
+            fileName
+        });
+    }
+
+    // GET: api/students/me
+    [Authorize(Roles = "Student")]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyProfile()
+    {
+        var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var student = await _context.Students
+            .FirstOrDefaultAsync(s => s.IdentityUserId == identityUserId);
+
+        if (student == null)
+        {
+            return NotFound("Student profile not found.");
+        }
+
+        return Ok(student);
     }
 }

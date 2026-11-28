@@ -1,8 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using SH_CampusPlacement.Application.DTOs;
 using SH_CampusPlacement.Domain.Entities;
 using SH_CampusPlacement.Infrastructure.Data;
+using System.Security.Claims;
 
 namespace SH_CampusPlacement.Api.Controllers;
 
@@ -68,15 +71,39 @@ public class JobsController : ControllerBase
     }
 
     // POST: api/jobs
+    [Authorize(Roles = "Recruiter,PlacementOfficer")]
     [HttpPost]
     public async Task<ActionResult<JobDto>> CreateJob(CreateJobDto jobDto)
     {
-        var recruiterExists = await _context.Recruiters
-            .AnyAsync(r => r.RecruiterId == jobDto.RecruiterId);
+        int recruiterId;
 
-        if (!recruiterExists)
+        // Recruiters must use their own profile
+        if (User.IsInRole("Recruiter"))
         {
-            return BadRequest("Invalid RecruiterId. Recruiter does not exist.");
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var recruiter = await _context.Recruiters
+                .FirstOrDefaultAsync(r => r.IdentityUserId == identityUserId);
+
+            if (recruiter == null)
+            {
+                return NotFound("Recruiter profile not found.");
+            }
+
+            recruiterId = recruiter.RecruiterId;
+        }
+        else
+        {
+            // Placement Officer can select a recruiter
+            recruiterId = jobDto.RecruiterId;
+
+            var recruiterExists = await _context.Recruiters
+                .AnyAsync(r => r.RecruiterId == recruiterId);
+
+            if (!recruiterExists)
+            {
+                return BadRequest("Invalid RecruiterId. Recruiter does not exist.");
+            }
         }
 
         var job = new Job
@@ -86,7 +113,7 @@ public class JobsController : ControllerBase
             Location = jobDto.Location,
             Salary = jobDto.Salary,
             EligibilityCriteria = jobDto.EligibilityCriteria,
-            RecruiterId = jobDto.RecruiterId,
+            RecruiterId = recruiterId,
             Deadline = jobDto.Deadline
         };
 
@@ -116,6 +143,7 @@ public class JobsController : ControllerBase
     }
 
     // PUT: api/jobs/1
+    [Authorize(Roles = "Recruiter,PlacementOfficer")]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateJob(int id, UpdateJobDto jobDto)
     {
@@ -126,12 +154,36 @@ public class JobsController : ControllerBase
             return NotFound();
         }
 
-        var recruiterExists = await _context.Recruiters
-            .AnyAsync(r => r.RecruiterId == jobDto.RecruiterId);
-
-        if (!recruiterExists)
+        // Recruiters can only update their own jobs
+        if (User.IsInRole("Recruiter"))
         {
-            return BadRequest("Invalid RecruiterId. Recruiter does not exist.");
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var recruiter = await _context.Recruiters
+                .FirstOrDefaultAsync(r => r.IdentityUserId == identityUserId);
+
+            if (recruiter == null)
+            {
+                return NotFound("Recruiter profile not found.");
+            }
+
+            if (existingJob.RecruiterId != recruiter.RecruiterId)
+            {
+                return Forbid();
+            }
+        }
+        else
+        {
+            // Placement Officer can change the assigned recruiter
+            var recruiterExists = await _context.Recruiters
+                .AnyAsync(r => r.RecruiterId == jobDto.RecruiterId);
+
+            if (!recruiterExists)
+            {
+                return BadRequest("Invalid RecruiterId. Recruiter does not exist.");
+            }
+
+            existingJob.RecruiterId = jobDto.RecruiterId;
         }
 
         existingJob.JobTitle = jobDto.JobTitle;
@@ -139,7 +191,6 @@ public class JobsController : ControllerBase
         existingJob.Location = jobDto.Location;
         existingJob.Salary = jobDto.Salary;
         existingJob.EligibilityCriteria = jobDto.EligibilityCriteria;
-        existingJob.RecruiterId = jobDto.RecruiterId;
         existingJob.Deadline = jobDto.Deadline;
 
         await _context.SaveChangesAsync();
@@ -148,6 +199,7 @@ public class JobsController : ControllerBase
     }
 
     // DELETE: api/jobs/1
+    [Authorize(Roles = "Recruiter,PlacementOfficer")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteJob(int id)
     {
@@ -156,6 +208,25 @@ public class JobsController : ControllerBase
         if (job == null)
         {
             return NotFound();
+        }
+
+        // Recruiters can only delete their own jobs
+        if (User.IsInRole("Recruiter"))
+        {
+            var identityUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var recruiter = await _context.Recruiters
+                .FirstOrDefaultAsync(r => r.IdentityUserId == identityUserId);
+
+            if (recruiter == null)
+            {
+                return NotFound("Recruiter profile not found.");
+            }
+
+            if (job.RecruiterId != recruiter.RecruiterId)
+            {
+                return Forbid();
+            }
         }
 
         _context.Jobs.Remove(job);
