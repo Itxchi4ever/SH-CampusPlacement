@@ -1,0 +1,58 @@
+<div class="register-container">
+
+  <h2>Create Account</h2>
+
+  <form (ngSubmit)="onRegister()">
+
+    <div>
+      <label>Full Name</label>
+      <input type="text"
+             name="fullName"
+             [(ngModel)]="fullName"
+             required />
+    </div>
+
+    <div>
+      <label>Email</label>
+      <input type="email"
+             name="email"
+             [(ngModel)]="email"
+             required />
+    </div>
+
+    <div>
+      <label>Password</label>
+      <input type="password"
+             name="password"
+             [(ngModel)]="password"
+             required />
+    </div>
+
+    <div>
+      <label>Register As</label>
+      <select name="role" [(ngModel)]="role">
+        <option value="Student">Student</option>
+        <option value="Recruiter">Recruiter</option>
+      </select>
+    </div>
+
+    <button type="submit" [disabled]="loading">
+      {{ loading ? 'Registering...' : 'Register' }}
+    </button>
+
+  </form>
+
+  @if (success) {
+  <p>{{ success }}</p>
+  }
+
+  @if (error) {
+  <p>{{ error }}</p>
+  }
+
+  <p>
+    Already have an account?
+    <a routerLink="/login">Login</a>
+  </p>
+
+</div>

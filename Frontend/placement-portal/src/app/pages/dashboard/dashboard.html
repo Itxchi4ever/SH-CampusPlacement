@@ -1,0 +1,25 @@
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <h1>SH-CampusPlacement</h1>
+    <button (click)="logout()">Logout</button>
+  </header>
+
+  <main class="dashboard-content">
+    <h2>Welcome, {{ name }}!</h2>
+
+    <p>You are successfully logged in.</p>
+
+    <div class="user-card">
+      <h3>Account Information</h3>
+
+      <p><strong>Name:</strong> {{ name }}</p>
+
+      <p>
+        <strong>Role:</strong>
+        {{ roles.join(', ') }}
+      </p>
+    </div>
+  </main>
+
+</div>

@@ -1,0 +1,38 @@
+<div class="login-container">
+
+  <h2>Login</h2>
+
+  <form (ngSubmit)="onLogin()">
+
+    <div>
+      <label>Email</label>
+      <input type="email"
+             name="email"
+             [(ngModel)]="email"
+             required />
+    </div>
+
+    <div>
+      <label>Password</label>
+      <input type="password"
+             name="password"
+             [(ngModel)]="password"
+             required />
+    </div>
+
+    <button type="submit" [disabled]="loading">
+      {{ loading ? 'Logging in...' : 'Login' }}
+    </button>
+
+  </form>
+
+  @if (error) {
+  <p class="error-message">{{ error }}</p>
+  }
+
+  <p>
+    Don't have an account?
+    <a routerLink="/register">Register</a>
+  </p>
+
+</div>

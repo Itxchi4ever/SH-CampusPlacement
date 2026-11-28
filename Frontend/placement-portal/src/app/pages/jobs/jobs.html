@@ -1,0 +1,41 @@
+<div class="jobs-container">
+  <header class="jobs-header">
+    <h1>SH CampusPlacement</h1>
+
+    <div class="header-actions">
+      <a routerLink="/login">Login</a>
+      <a routerLink="/register" class="register-btn">Register</a>
+    </div>
+  </header>
+
+  <main class="jobs-content">
+    <h2>Available Jobs</h2>
+    <p>Explore opportunities and kickstart your career.</p>
+
+    @if (loading) {
+    <p>Loading jobs...</p>
+    }
+
+    @if (error) {
+    <p>{{ error }}</p>
+    }
+
+    @if (!loading && !error && jobs.length === 0) {
+    <p>No jobs available currently.</p>
+    }
+
+    @for (job of jobs; track job.jobId) {
+    <div class="job-card">
+      <h3>{{ job.jobTitle }}</h3>
+
+      <p><strong>Location:</strong> {{ job.location }}</p>
+
+      <p><strong>Salary:</strong> ₹{{ job.salary }}</p>
+
+      <p><strong>Eligibility:</strong> {{ job.eligibilityCriteria }}</p>
+
+      <p><strong>Deadline:</strong> {{ job.deadline | date }}</p>
+    </div>
+    }
+  </main>
+</div>
